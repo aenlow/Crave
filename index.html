@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
   :root{
     --bg-top:#E3ECFB;
@@ -193,6 +194,15 @@
     background:var(--card);border-radius:var(--radius);padding:14px;
     box-shadow:var(--shadow-sm);margin-bottom:12px;
     animation:rise .4s ease both;
+    text-decoration:none;color:inherit;cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+  .card:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;}
+  .verify{color:#37A66B;font-weight:700;white-space:nowrap;}
+  .hint{
+    font-size:12.5px;color:var(--muted);font-weight:500;
+    margin:-6px 2px 14px;line-height:1.4;
   }
   @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
   .card .badge{
@@ -260,6 +270,52 @@
   }
   .footnote a{color:var(--brand-ink);text-decoration:none;font-weight:600;}
 
+  /* ---------- Results head actions (sort/filter live above; view + surprise here) ---------- */
+  .rhead-actions{display:flex;align-items:center;gap:8px;}
+  .mini{
+    border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;
+    background:linear-gradient(135deg,var(--brand1),var(--brand2));color:#fff;
+    padding:8px 12px;border-radius:12px;box-shadow:0 8px 18px -8px rgba(124,110,246,.6);
+    transition:transform .12s ease;
+  }
+  .mini:hover{transform:translateY(-1px);}
+  .mini:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .viewtoggle{display:flex;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:3px;box-shadow:var(--shadow-sm);}
+  .vt{
+    border:none;background:transparent;cursor:pointer;font-family:inherit;font-weight:700;
+    font-size:13px;color:var(--ink-soft);padding:6px 12px;border-radius:9px;transition:background .15s,color .15s;
+  }
+  .vt.on{background:var(--brand-ink);color:#fff;}
+  .vt:focus-visible{outline:2px solid var(--brand-ink);outline-offset:1px;}
+
+  /* toggle chips (Open now / Hide chains) reuse .chip; pressed uses green accent for "on" */
+  .chip.toggle[aria-pressed="true"]{background:#37A66B;border-color:transparent;color:#fff;}
+
+  /* open/closed badge on cards */
+  .open-badge{font-weight:700;white-space:nowrap;}
+  .open-badge.open{color:#37A66B;}
+  .open-badge.closed{color:#C2506B;}
+
+  /* map */
+  #map{height:360px;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);z-index:0;}
+  .leaflet-container{font-family:inherit;}
+
+  /* surprise pick card */
+  .pick-card{
+    background:linear-gradient(135deg,#F0EEFE,#F7F5FF);
+    border:1.5px solid var(--brand2);border-radius:var(--radius);
+    padding:12px;margin-bottom:14px;box-shadow:var(--shadow);
+    animation:rise .35s ease both;
+  }
+  .pick-top{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 10px;}
+  .pick-top span{font-weight:800;font-size:14px;color:var(--brand-ink);}
+  .reroll{
+    border:none;background:#fff;cursor:pointer;font-family:inherit;font-weight:700;font-size:12.5px;
+    color:var(--brand-ink);padding:6px 12px;border-radius:11px;box-shadow:var(--shadow-sm);
+  }
+  .reroll:hover{transform:translateY(-1px);}
+  .pick-inner{margin-bottom:0;}
+
   @media (prefers-reduced-motion:reduce){
     *{animation:none !important;transition:none !important;}
   }
@@ -318,6 +374,13 @@
     <p class="chip-note">Price is a soft filter — spots without price data still show.</p>
   </div>
 
+  <!-- Sort & filters -->
+  <div class="sec">
+    <p class="sec-label">Sort &amp; filters</p>
+    <div class="chip-row" id="sortRow" role="group" aria-label="Sort"></div>
+    <div class="chip-row" id="toggleRow" role="group" aria-label="Filters" style="margin-top:10px;"></div>
+  </div>
+
   <!-- Results -->
   <div id="resultsWrap">
     <div class="state" id="idleState">
@@ -331,6 +394,8 @@
 
 </div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/opening_hours@3.8.0/opening_hours.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -372,16 +437,44 @@
     { id:"10", label:"10 mi", m:16093 }
   ];
 
+  const SORTS = [
+    { id:"near", label:"Nearest" },
+    { id:"open", label:"Open first" },
+    { id:"az",   label:"A–Z" }
+  ];
+
+  const TOGGLES = [
+    { id:"open",  label:"🕒 Open now" },
+    { id:"chain", label:"🚫 Hide chains" }
+  ];
+
+  // Common US chains — used (with OSM's brand tag) to power "Hide chains"
+  const CHAINS = ["mcdonald","burger king","wendy","taco bell","kfc","popeyes","chick-fil-a","chickfila",
+    "subway","starbucks","dunkin","domino","pizza hut","little caesar","papa john","chipotle","panera",
+    "sonic","arby","jack in the box","carl's jr","hardee","five guys","in-n-out","whataburger","wingstop",
+    "raising cane","panda express","jimmy john","firehouse","jersey mike","dairy queen","ihop","denny",
+    "waffle house","olive garden","applebee","chili's","buffalo wild","red lobster","outback","cheesecake factory",
+    "tgi friday","cracker barrel","baskin","krispy kreme","tim hortons","white castle","del taco","el pollo loco",
+    "qdoba","moe's","noodles & company","zaxby","bojangles","culver","checkers","long john silver","captain d",
+    "boston market","sbarro","auntie anne","cinnabon","dutch bros","peet","caribou","mcalister","potbelly",
+    "wingstreet","steak 'n shake","freddy","portillo","shake shack"];
+
   // ---------- State ----------
   const state = {
     cuisine:"all",
     meal:"any",
     price:"any",
     dist:"5",
+    sort:"near",
+    openNow:false,
+    hideChains:false,
+    view:"list",       // 'list' | 'map'
     lastCenter:null,   // {lat, lon}
     lastZip:null,
     rawResults:null    // cached OSM results for lastCenter
   };
+
+  let mapObj=null;     // Leaflet instance (recreated per map render)
 
   const $ = s => document.querySelector(s);
   const resultsWrap = $("#resultsWrap");
@@ -434,11 +527,31 @@
       };
       dr.appendChild(b);
     });
+
+    const sr=$("#sortRow");
+    SORTS.forEach(s=>{
+      const b=document.createElement("button");
+      b.className="chip";b.type="button";
+      b.setAttribute("aria-pressed", s.id===state.sort?"true":"false");
+      b.textContent=s.label;
+      b.onclick=()=>{ state.sort=s.id; refreshPressed(sr,"sort",s.id); reFilter(); };
+      sr.appendChild(b);
+    });
+
+    const tr=$("#toggleRow");
+    TOGGLES.forEach(t=>{
+      const b=document.createElement("button");
+      b.className="chip toggle";b.type="button";
+      const key = t.id==="open" ? "openNow" : "hideChains";
+      b.setAttribute("aria-pressed", state[key]?"true":"false");
+      b.textContent=t.label;
+      b.onclick=()=>{ state[key]=!state[key]; b.setAttribute("aria-pressed", state[key]?"true":"false"); reFilter(); };
+      tr.appendChild(b);
+    });
   }
 
   function refreshPressed(container, key, id){
-    [...container.children].forEach(el=>{});
-    const arr = key==="cuisine"?CUISINES : key==="price"?PRICES : DISTS;
+    const arr = key==="cuisine"?CUISINES : key==="price"?PRICES : key==="sort"?SORTS : DISTS;
     [...container.children].forEach((el,i)=> el.setAttribute("aria-pressed", arr[i].id===id?"true":"false"));
   }
 
@@ -498,6 +611,25 @@
     return "";
   }
 
+  // Chain detection: OSM 'brand' tag is the strong signal; name match is the backup.
+  function isChain(tags){
+    if(tags.brand || tags["brand:wikidata"]) return true;
+    const n=(tags.name||"").toLowerCase();
+    return CHAINS.some(c=>n.includes(c));
+  }
+
+  // Returns 'open' | 'closed' | null(unknown) using OSM opening_hours + opening_hours.js if loaded.
+  function openState(tags, lat, lon){
+    const oh=(tags.opening_hours||"").trim();
+    if(!oh) return null;
+    if(/^24\/7$/.test(oh)) return "open";
+    if(typeof opening_hours==="undefined") return null;
+    try{
+      const o=new opening_hours(oh, {lat:lat||0, lon:lon||0, address:{country_code:"us"}});
+      return o.getState(new Date()) ? "open" : "closed";
+    }catch(e){ return null; }
+  }
+
   // ---------- Rendering states ----------
   function showLoading(){
     let html='<div class="state"><div class="spinner"></div><div class="s-title">Scouting nearby spots…</div><div class="s-sub">Reading the map around you.</div></div>';
@@ -514,26 +646,104 @@
     resultsWrap.innerHTML=`<div class="state"><span class="s-emoji">🔍</span><div class="s-title">No matches in range</div><div class="s-sub">Try widening the distance, switching cuisine, or setting price to Any.</div></div>`;
   }
 
-  function render(list){
-    if(!list.length){ showEmpty(); return; }
-    const shown=list.slice(0,40);
-    let html=`<div class="results-head"><span class="title">Places near you</span><span class="count">${shown.length} shown</span></div>`;
-    shown.forEach(r=>{
-      const meta=[niceCuisine(r.tags), r.addr].filter(Boolean);
-      const gmaps=`https://www.google.com/maps/dir/?api=1&destination=${r.lat}%2C${r.lon}`;
-      html+=`<div class="card">
-        <div class="badge">${emojiFor(r.tags)}</div>
-        <div class="body">
-          <div class="r-name">${escapeHtml(r.name)}</div>
-          <div class="r-meta"><span class="r-dist">${fmtDist(r.dist)}</span><span class="dot">·</span>${escapeHtml(meta.join(" · "))}</div>
+  function gmapsUrl(r){
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.name} ${r.lat},${r.lon}`)}`;
+  }
+
+  function cardHtml(r){
+    const meta=[niceCuisine(r.tags), r.addr].filter(Boolean);
+    const verified=r.tags.check_date ? `<span class="verify"> · ✓ ${escapeHtml(String(r.tags.check_date).slice(0,4))}</span>` : "";
+    const openBadge = r.open==="open" ? `<span class="dot">·</span><span class="open-badge open">Open now</span>`
+                    : r.open==="closed" ? `<span class="dot">·</span><span class="open-badge closed">Closed now</span>` : "";
+    return `<a class="card" href="${gmapsUrl(r)}" target="_blank" rel="noopener">
+      <div class="badge">${emojiFor(r.tags)}</div>
+      <div class="body">
+        <div class="r-name">${escapeHtml(r.name)}</div>
+        <div class="r-meta"><span class="r-dist">${fmtDist(r.dist)}</span><span class="dot">·</span>${escapeHtml(meta.join(" · "))}${verified}${openBadge}</div>
+      </div>
+      <span class="go">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.4-7-11a7 7 0 0 1 14 0c0 4.6-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        View
+      </span>
+    </a>`;
+  }
+
+  function pickCardHtml(r){
+    return `<div class="pick-card">
+      <div class="pick-top"><span>🎲 Your pick</span><button class="reroll" id="rerollBtn" type="button">↻ Roll again</button></div>
+      ${cardHtml(r).replace('class="card"','class="card pick-inner"')}
+    </div>`;
+  }
+
+  function headHtml(count){
+    return `<div class="results-head">
+      <span class="title">Places near you</span>
+      <div class="rhead-actions">
+        <button class="mini" id="surpriseBtn" type="button">🎲 Surprise</button>
+        <div class="viewtoggle" role="group" aria-label="View">
+          <button class="vt ${state.view==='list'?'on':''}" data-v="list" type="button">List</button>
+          <button class="vt ${state.view==='map'?'on':''}" data-v="map" type="button">Map</button>
         </div>
-        <a class="go" href="${gmaps}" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          Go
-        </a>
-      </div>`;
+      </div>
+    </div>`;
+  }
+
+  function wireHead(){
+    const s=$("#surpriseBtn"); if(s) s.onclick=surprise;
+    document.querySelectorAll(".vt").forEach(b=> b.onclick=()=>{ state.view=b.dataset.v; render(applyFilters()); });
+    const rr=$("#rerollBtn"); if(rr) rr.onclick=surprise;
+  }
+
+  function surprise(){
+    const list=applyFilters();
+    if(!list.length){ showEmpty(); return; }
+    const pick=list[Math.floor(Math.random()*list.length)];
+    state.view="list";
+    render(list, pick);
+    const el=document.querySelector(".pick-card");
+    if(el) el.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+
+  function renderMap(list){
+    if(mapObj){ mapObj.remove(); mapObj=null; }
+    const el=$("#map");
+    if(typeof L==="undefined" || !el){
+      if(el) el.outerHTML=`<div class="state"><span class="s-emoji">🗺️</span><div class="s-title">Map couldn't load</div><div class="s-sub">The map library was blocked. Switch back to List view.</div></div>`;
+      return;
+    }
+    const c=state.lastCenter;
+    mapObj=L.map(el,{scrollWheelZoom:false});
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapObj);
+    const pts=[];
+    list.forEach(r=>{
+      const m=L.circleMarker([r.lat,r.lon],{radius:8,color:"#6C5CE7",weight:2,fillColor:"#8B7DF6",fillOpacity:.9});
+      m.bindPopup(`<strong>${escapeHtml(r.name)}</strong><br>${fmtDist(r.dist)} · ${escapeHtml(niceCuisine(r.tags))}<br><a href="${gmapsUrl(r)}" target="_blank" rel="noopener">View on Google →</a>`);
+      m.addTo(mapObj); pts.push([r.lat,r.lon]);
     });
+    L.circleMarker([c.lat,c.lon],{radius:6,color:"#2C8F5C",weight:2,fillColor:"#5FD08C",fillOpacity:1}).addTo(mapObj).bindPopup("You");
+    if(pts.length) mapObj.fitBounds(L.latLngBounds(pts.concat([[c.lat,c.lon]])).pad(0.2));
+    else mapObj.setView([c.lat,c.lon],14);
+    setTimeout(()=>mapObj.invalidateSize(),60);
+  }
+
+  function render(list, pick){
+    if(mapObj){ mapObj.remove(); mapObj=null; }
+    if(!list.length){ showEmpty(); return; }
+    const shown=list.slice(0,60);
+
+    if(state.view==="map"){
+      resultsWrap.innerHTML=headHtml(shown.length) + `<div id="map"></div>`;
+      wireHead();
+      renderMap(shown);
+      return;
+    }
+
+    let html=headHtml(shown.length);
+    html+=`<div class="hint">Tap a spot to see its rating, hours, photos &amp; whether it's still open on Google Maps →</div>`;
+    if(pick) html+=pickCardHtml(pick);
+    html+=shown.map(cardHtml).join("");
     resultsWrap.innerHTML=html;
+    wireHead();
   }
 
   function escapeHtml(s){ return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -552,7 +762,8 @@
       const tags=el.tags||{};
       if(!tags.name) return null;
       const dist=haversineMeters(center,{lat,lon});
-      return { name:tags.name, tags, lat, lon, dist, addr:addressOf(tags) };
+      return { name:tags.name, tags, lat, lon, dist, addr:addressOf(tags),
+               open:openState(tags,lat,lon), chain:isChain(tags) };
     }).filter(Boolean);
 
     // distance
@@ -588,7 +799,21 @@
       });
     }
 
-    out.sort((a,b)=>a.dist-b.dist);
+    // open now (only removes spots we KNOW are closed right now; unknown hours stay)
+    if(state.openNow) out=out.filter(r=>r.open!=="closed");
+
+    // hide chains
+    if(state.hideChains) out=out.filter(r=>!r.chain);
+
+    // sort
+    if(state.sort==="az"){
+      out.sort((a,b)=>a.name.localeCompare(b.name));
+    } else if(state.sort==="open"){
+      const rank=r=> r.open==="open" ? 0 : (r.open==null ? 1 : 2);
+      out.sort((a,b)=>{ const d=rank(a)-rank(b); return d!==0 ? d : a.dist-b.dist; });
+    } else {
+      out.sort((a,b)=>a.dist-b.dist);
+    }
     return out;
   }
 
