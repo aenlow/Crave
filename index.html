@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Crave — find something to eat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-top:#E3ECFB;
+    --bg-bottom:#F7FAFE;
+    --ink:#1B2036;
+    --ink-soft:#565E78;
+    --muted:#969CB2;
+    --card:#FFFFFF;
+    --line:#EEF1F8;
+    --brand1:#8B7DF6;
+    --brand2:#A99BFB;
+    --brand-ink:#6C5CE7;
+    --brand-tint:#F0EEFE;
+    --shadow-sm:0 6px 18px -10px rgba(60,70,120,.30);
+    --shadow:0 14px 34px -16px rgba(60,70,120,.35);
+    --radius:26px;
+    --radius-sm:18px;
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg-bottom) 46%,var(--bg-bottom) 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  .app{
+    max-width:468px;
+    margin:0 auto;
+    padding:22px 20px 60px;
+    min-height:100vh;
+  }
+
+  /* ---------- Header ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:26px;
+  }
+  .who{display:flex;align-items:center;gap:12px;}
+  .avatar{
+    width:46px;height:46px;border-radius:16px;
+    background:linear-gradient(135deg,var(--brand1),var(--brand2));
+    display:grid;place-items:center;
+    color:#fff;font-weight:700;font-size:20px;
+    box-shadow:var(--shadow-sm);
+    flex:0 0 auto;
+  }
+  .who .hello{font-size:13px;color:var(--muted);font-weight:500;line-height:1.1;}
+  .who .name{font-size:16px;font-weight:700;color:var(--ink);line-height:1.3;}
+  .icon-btn{
+    width:46px;height:46px;border-radius:16px;border:none;
+    background:var(--card);box-shadow:var(--shadow-sm);
+    display:grid;place-items:center;cursor:pointer;color:var(--brand-ink);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .icon-btn:hover{transform:translateY(-1px);}
+  .icon-btn:active{transform:translateY(0);}
+  .icon-btn:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;}
+  .icon-btn svg{width:22px;height:22px;}
+
+  /* ---------- Hero ---------- */
+  h1.hero{
+    font-size:32px;
+    line-height:1.14;
+    letter-spacing:-.02em;
+    font-weight:800;
+    margin:0 0 22px;
+    color:var(--ink);
+  }
+  h1.hero .accent{
+    background:linear-gradient(120deg,var(--brand1),var(--brand2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+
+  /* ---------- Zip field ---------- */
+  .search-row{
+    display:flex;gap:10px;align-items:center;margin-bottom:30px;
+  }
+  .field{
+    flex:1;display:flex;align-items:center;gap:10px;
+    background:var(--card);border-radius:20px;padding:0 16px;height:58px;
+    box-shadow:var(--shadow-sm);
+    border:1.5px solid transparent;
+    transition:border-color .15s ease;
+  }
+  .field:focus-within{border-color:var(--brand2);}
+  .field svg{width:20px;height:20px;color:var(--brand-ink);flex:0 0 auto;}
+  .field input{
+    border:none;outline:none;background:transparent;
+    font-family:inherit;font-size:16px;font-weight:600;color:var(--ink);
+    width:100%;letter-spacing:.01em;
+  }
+  .field input::placeholder{color:var(--muted);font-weight:500;}
+  .find-btn{
+    height:58px;padding:0 24px;border:none;border-radius:20px;cursor:pointer;
+    background:linear-gradient(135deg,var(--brand1),var(--brand2));
+    color:#fff;font-family:inherit;font-weight:700;font-size:16px;
+    box-shadow:0 10px 22px -8px rgba(124,110,246,.6);
+    transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+    flex:0 0 auto;
+  }
+  .find-btn:hover{transform:translateY(-1px);}
+  .find-btn:active{transform:translateY(0);}
+  .find-btn:disabled{opacity:.6;cursor:default;transform:none;}
+  .find-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+
+  /* ---------- Section labels ---------- */
+  .sec-label{
+    font-size:17px;font-weight:700;color:var(--ink);
+    margin:0 0 14px;letter-spacing:-.01em;
+  }
+  .sec{margin-bottom:26px;}
+
+  /* ---------- Cuisine pills ---------- */
+  .pill-scroll{
+    display:flex;flex-wrap:wrap;gap:10px;padding:4px 2px 6px;
+  }
+  .pill{
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;
+    background:var(--card);border:1.5px solid var(--line);border-radius:16px;
+    padding:11px 16px;font-family:inherit;font-size:14.5px;font-weight:600;
+    color:var(--ink-soft);cursor:pointer;box-shadow:var(--shadow-sm);
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease, color .15s ease, border-color .15s ease;
+    white-space:nowrap;
+  }
+  .pill .emoji{font-size:16px;line-height:1;}
+  .pill:hover{transform:translateY(-1px);}
+  .pill[aria-pressed="true"]{
+    background:linear-gradient(135deg,var(--brand1),var(--brand2));
+    color:#fff;border-color:transparent;
+    box-shadow:0 10px 22px -8px rgba(124,110,246,.55);
+  }
+  .pill:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;}
+
+  /* ---------- Meal cards ---------- */
+  .meal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+  .meal{
+    background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius-sm);
+    padding:16px 10px;text-align:center;cursor:pointer;box-shadow:var(--shadow-sm);
+    font-family:inherit;
+    transition:transform .12s ease, box-shadow .12s ease, border-color .15s ease, background .15s ease;
+  }
+  .meal .m-emoji{font-size:24px;display:block;margin-bottom:8px;}
+  .meal .m-name{font-size:14px;font-weight:700;color:var(--ink);}
+  .meal:hover{transform:translateY(-2px);}
+  .meal[aria-pressed="true"]{
+    border-color:var(--brand2);background:var(--brand-tint);
+  }
+  .meal[aria-pressed="true"] .m-name{color:var(--brand-ink);}
+  .meal:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;}
+
+  /* ---------- Compact chips (price + distance) ---------- */
+  .chip-row{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;}
+  .chip{
+    background:var(--card);border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 15px;font-family:inherit;font-size:14px;font-weight:600;
+    color:var(--ink-soft);cursor:pointer;box-shadow:var(--shadow-sm);
+    transition:transform .12s ease, background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .chip:hover{transform:translateY(-1px);}
+  .chip[aria-pressed="true"]{
+    background:var(--brand-ink);color:#fff;border-color:transparent;
+  }
+  .chip:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;}
+  .chip-note{font-size:12px;color:var(--muted);margin:9px 2px 0;font-weight:500;text-align:center;}
+
+  /* ---------- Results ---------- */
+  .results-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    margin:6px 0 16px;
+  }
+  .results-head .title{font-size:20px;font-weight:800;letter-spacing:-.01em;}
+  .results-head .count{font-size:13px;color:var(--muted);font-weight:600;}
+
+  .card{
+    display:flex;align-items:center;gap:14px;
+    background:var(--card);border-radius:var(--radius);padding:14px;
+    box-shadow:var(--shadow-sm);margin-bottom:12px;
+    animation:rise .4s ease both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  .card .badge{
+    width:54px;height:54px;border-radius:16px;flex:0 0 auto;
+    background:var(--brand-tint);display:grid;place-items:center;font-size:26px;
+  }
+  .card .body{flex:1;min-width:0;}
+  .card .r-name{
+    font-size:16px;font-weight:700;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    line-height:1.25;
+  }
+  .card .r-meta{
+    font-size:13px;color:var(--muted);font-weight:500;margin-top:3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .card .r-meta .dot{margin:0 6px;opacity:.6;}
+  .card .r-dist{color:var(--brand-ink);font-weight:700;}
+  .go{
+    flex:0 0 auto;border:none;cursor:pointer;text-decoration:none;
+    background:linear-gradient(135deg,var(--brand1),var(--brand2));
+    color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;
+    padding:10px 15px;border-radius:14px;
+    box-shadow:0 8px 18px -8px rgba(124,110,246,.6);
+    transition:transform .12s ease;display:inline-flex;align-items:center;gap:5px;
+  }
+  .go:hover{transform:translateY(-1px);}
+  .go:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .go svg{width:14px;height:14px;}
+
+  /* ---------- States ---------- */
+  .state{
+    text-align:center;padding:44px 24px;color:var(--muted);
+  }
+  .state .s-emoji{font-size:44px;display:block;margin-bottom:14px;}
+  .state .s-title{font-size:17px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;}
+  .state .s-sub{font-size:14px;line-height:1.5;font-weight:500;max-width:280px;margin:0 auto;}
+  .state .retry{
+    margin-top:16px;background:var(--card);border:1.5px solid var(--line);
+    color:var(--brand-ink);font-family:inherit;font-weight:700;font-size:14px;
+    padding:10px 20px;border-radius:14px;cursor:pointer;box-shadow:var(--shadow-sm);
+  }
+
+  .spinner{
+    width:38px;height:38px;margin:0 auto 16px;border-radius:50%;
+    border:3.5px solid var(--brand-tint);border-top-color:var(--brand-ink);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* skeleton */
+  .skel{
+    display:flex;align-items:center;gap:14px;background:var(--card);
+    border-radius:var(--radius);padding:14px;margin-bottom:12px;box-shadow:var(--shadow-sm);
+  }
+  .skel .sq{width:54px;height:54px;border-radius:16px;flex:0 0 auto;}
+  .skel .ln{height:12px;border-radius:6px;}
+  .shimmer{background:linear-gradient(90deg,#EEF1F8 25%,#F6F8FC 50%,#EEF1F8 75%);
+    background-size:200% 100%;animation:sh 1.3s infinite;}
+  @keyframes sh{to{background-position:-200% 0;}}
+
+  .footnote{
+    text-align:center;font-size:12px;color:var(--muted);
+    margin-top:30px;font-weight:500;line-height:1.5;
+  }
+  .footnote a{color:var(--brand-ink);text-decoration:none;font-weight:600;}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="topbar">
+    <div class="who">
+      <div class="avatar" id="avatar">👋</div>
+      <div>
+        <div class="hello" id="greet">Good day</div>
+        <div class="name">What are you craving?</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="locateBtn" title="Use my current location" aria-label="Use my current location">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 21s-7-6.4-7-11a7 7 0 0 1 14 0c0 4.6-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Hero -->
+  <h1 class="hero">Let's find something<br><span class="accent">good to eat</span> near you</h1>
+
+  <!-- Zip -->
+  <div class="search-row">
+    <label class="field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 21s-7-6.4-7-11a7 7 0 0 1 14 0c0 4.6-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>
+      </svg>
+      <input id="zip" inputmode="numeric" maxlength="5" placeholder="Enter your ZIP code" aria-label="ZIP code" />
+    </label>
+    <button class="find-btn" id="findBtn">Find</button>
+  </div>
+
+  <!-- Cuisine -->
+  <div class="sec">
+    <p class="sec-label">What are you feeling?</p>
+    <div class="pill-scroll" id="cuisineScroll" role="group" aria-label="Cuisine"></div>
+  </div>
+
+  <!-- Meal time -->
+  <div class="sec">
+    <p class="sec-label">When?</p>
+    <div class="meal-grid" id="mealGrid" role="group" aria-label="Meal time"></div>
+  </div>
+
+  <!-- Budget + distance -->
+  <div class="sec">
+    <p class="sec-label">Budget &amp; distance</p>
+    <div class="chip-row" id="priceRow" role="group" aria-label="Price"></div>
+    <div class="chip-row" id="distRow" role="group" aria-label="Distance" style="margin-top:10px;"></div>
+    <p class="chip-note">Price is a soft filter — spots without price data still show.</p>
+  </div>
+
+  <!-- Results -->
+  <div id="resultsWrap">
+    <div class="state" id="idleState">
+      <span class="s-emoji">🍽️</span>
+      <div class="s-title">Pick your vibe, then hit Find</div>
+      <div class="s-sub">Drop in a ZIP or tap the location pin, choose what you're feeling, and we'll pull up spots around you.</div>
+    </div>
+  </div>
+
+  <p class="footnote">Powered by OpenStreetMap · free &amp; open data<br>Data completeness varies by area.</p>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Config: cuisine + meal mappings ----------
+  const CUISINES = [
+    { id:"all",     label:"All",          emoji:"🍴", match:null },
+    { id:"fast",    label:"Fast food",    emoji:"🍔", amenity:["fast_food"], match:["burger","fried_chicken","chicken","hot_dog","sandwich"] },
+    { id:"mexican", label:"Mexican",      emoji:"🌮", match:["mexican","tex-mex","taco","burrito"] },
+    { id:"asian",   label:"Asian",        emoji:"🥡", match:["chinese","japanese","thai","vietnamese","korean","asian","sushi","ramen","noodle","dim_sum","dumpling","pho"] },
+    { id:"pizza",   label:"Pizza",        emoji:"🍕", match:["pizza"] },
+    { id:"italian", label:"Italian",      emoji:"🍝", match:["italian","pasta"] },
+    { id:"american",label:"American",     emoji:"🍗", match:["american","burger","steak_house","barbecue","bbq","diner"] },
+    { id:"indian",  label:"Indian",       emoji:"🍛", match:["indian","curry"] },
+    { id:"break",   label:"Breakfast",    emoji:"☕", amenity:["cafe"], match:["breakfast","brunch","coffee_shop","cafe","bakery","donut","pancake","bagel","diner"] },
+    { id:"seafood", label:"Seafood",      emoji:"🦞", match:["seafood","fish","sushi"] },
+    { id:"medit",   label:"Mediterranean",emoji:"🥙", match:["mediterranean","greek","lebanese","turkish","falafel","kebab","shawarma"] },
+    { id:"dessert", label:"Sweets",       emoji:"🍰", match:["ice_cream","dessert","bakery","donut","frozen_yogurt","cake"] }
+  ];
+
+  const MEALS = [
+    { id:"any",   label:"Anytime",  emoji:"🕒" },
+    { id:"break", label:"Breakfast",emoji:"🥞" },
+    { id:"lunch", label:"Lunch",    emoji:"🥗" },
+    { id:"dinner",label:"Dinner",   emoji:"🍲" }
+  ];
+
+  const PRICES = [
+    { id:"any", label:"Any" },
+    { id:"1", label:"$" },
+    { id:"2", label:"$$" },
+    { id:"3", label:"$$$" }
+  ];
+
+  const DISTS = [
+    { id:"1",  label:"1 mi",  m:1609 },
+    { id:"3",  label:"3 mi",  m:4828 },
+    { id:"5",  label:"5 mi",  m:8047 },
+    { id:"10", label:"10 mi", m:16093 }
+  ];
+
+  // ---------- State ----------
+  const state = {
+    cuisine:"all",
+    meal:"any",
+    price:"any",
+    dist:"5",
+    lastCenter:null,   // {lat, lon}
+    lastZip:null,
+    rawResults:null    // cached OSM results for lastCenter
+  };
+
+  const $ = s => document.querySelector(s);
+  const resultsWrap = $("#resultsWrap");
+
+  // ---------- Build filter UI ----------
+  function buildPills(){
+    const cs = $("#cuisineScroll");
+    CUISINES.forEach(c=>{
+      const b=document.createElement("button");
+      b.className="pill";b.type="button";
+      b.setAttribute("aria-pressed", c.id===state.cuisine ? "true":"false");
+      b.innerHTML=`<span class="emoji">${c.emoji}</span>${c.label}`;
+      b.onclick=()=>{ state.cuisine=c.id; refreshPressed(cs,"cuisine",c.id); reFilter(); };
+      cs.appendChild(b);
+    });
+
+    const mg=$("#mealGrid");
+    MEALS.slice(1).forEach(m=>{ // show 3 cards (skip "any" as a card; Anytime is default)
+      const b=document.createElement("button");
+      b.className="meal";b.type="button";
+      b.setAttribute("aria-pressed", m.id===state.meal ? "true":"false");
+      b.innerHTML=`<span class="m-emoji">${m.emoji}</span><span class="m-name">${m.label}</span>`;
+      b.onclick=()=>{
+        state.meal = (state.meal===m.id) ? "any" : m.id; // toggle off returns to Anytime
+        [...mg.children].forEach((el,i)=> el.setAttribute("aria-pressed", MEALS.slice(1)[i].id===state.meal?"true":"false"));
+        reFilter();
+      };
+      mg.appendChild(b);
+    });
+
+    const pr=$("#priceRow");
+    PRICES.forEach(p=>{
+      const b=document.createElement("button");
+      b.className="chip";b.type="button";
+      b.setAttribute("aria-pressed", p.id===state.price?"true":"false");
+      b.textContent=p.label;
+      b.onclick=()=>{ state.price=p.id; refreshPressed(pr,"price",p.id); reFilter(); };
+      pr.appendChild(b);
+    });
+
+    const dr=$("#distRow");
+    DISTS.forEach(d=>{
+      const b=document.createElement("button");
+      b.className="chip";b.type="button";
+      b.setAttribute("aria-pressed", d.id===state.dist?"true":"false");
+      b.textContent=d.label;
+      b.onclick=()=>{ state.dist=d.id; refreshPressed(dr,"dist",d.id);
+        // distance change needs a wider fetch if increasing; re-run search
+        if(state.lastCenter) runSearch(true);
+      };
+      dr.appendChild(b);
+    });
+  }
+
+  function refreshPressed(container, key, id){
+    [...container.children].forEach(el=>{});
+    const arr = key==="cuisine"?CUISINES : key==="price"?PRICES : DISTS;
+    [...container.children].forEach((el,i)=> el.setAttribute("aria-pressed", arr[i].id===id?"true":"false"));
+  }
+
+  // ---------- Greeting by time ----------
+  function setGreeting(){
+    const h=new Date().getHours();
+    let g="Good day", av="👋";
+    if(h<11){g="Good morning";av="☀️";}
+    else if(h<17){g="Good afternoon";av="🌤️";}
+    else {g="Good evening";av="🌙";}
+    $("#greet").textContent=g;
+    $("#avatar").textContent=av;
+  }
+
+  // ---------- Helpers ----------
+  function haversineMeters(a,b){
+    const R=6371000, toR=x=>x*Math.PI/180;
+    const dLat=toR(b.lat-a.lat), dLon=toR(b.lon-a.lon);
+    const s=Math.sin(dLat/2)**2 + Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLon/2)**2;
+    return 2*R*Math.asin(Math.sqrt(s));
+  }
+  function miles(m){ return m/1609.34; }
+  function fmtDist(m){ const mi=miles(m); return mi<0.1 ? "< 0.1 mi" : mi.toFixed(1)+" mi"; }
+
+  function emojiFor(tags){
+    const c=(tags.cuisine||"").toLowerCase();
+    const a=tags.amenity||"";
+    const has=w=>c.includes(w);
+    if(has("pizza")) return "🍕";
+    if(has("sushi")||has("japanese")) return "🍣";
+    if(has("mexican")||has("taco")||has("burrito")) return "🌮";
+    if(has("chinese")||has("noodle")||has("ramen")||has("thai")||has("vietnamese")||has("asian")||has("korean")) return "🥡";
+    if(has("italian")||has("pasta")) return "🍝";
+    if(has("indian")||has("curry")) return "🍛";
+    if(has("seafood")||has("fish")) return "🦞";
+    if(has("burger")||a==="fast_food"||has("fried_chicken")) return "🍔";
+    if(has("bakery")||has("donut")||has("cake")||has("dessert")||has("ice_cream")) return "🧁";
+    if(has("coffee")||has("cafe")||a==="cafe"||has("breakfast")) return "☕";
+    if(has("mediterranean")||has("greek")||has("kebab")||has("falafel")||has("shawarma")) return "🥙";
+    if(has("bbq")||has("barbecue")||has("steak")||has("american")||has("chicken")) return "🍗";
+    return "🍽️";
+  }
+
+  function niceCuisine(tags){
+    if(tags.cuisine){
+      return tags.cuisine.split(";")[0].replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+    }
+    if(tags.amenity==="fast_food") return "Fast food";
+    if(tags.amenity==="cafe") return "Café";
+    return "Restaurant";
+  }
+
+  function addressOf(tags){
+    const num=tags["addr:housenumber"], st=tags["addr:street"];
+    if(num&&st) return num+" "+st;
+    if(st) return st;
+    return "";
+  }
+
+  // ---------- Rendering states ----------
+  function showLoading(){
+    let html='<div class="state"><div class="spinner"></div><div class="s-title">Scouting nearby spots…</div><div class="s-sub">Reading the map around you.</div></div>';
+    html+='<div style="margin-top:6px">';
+    for(let i=0;i<4;i++) html+='<div class="skel"><div class="sq shimmer"></div><div style="flex:1"><div class="ln shimmer" style="width:60%;margin-bottom:8px"></div><div class="ln shimmer" style="width:40%"></div></div></div>';
+    html+='</div>';
+    resultsWrap.innerHTML=html;
+  }
+  function showError(msg, retry){
+    resultsWrap.innerHTML=`<div class="state"><span class="s-emoji">😕</span><div class="s-title">${msg.title}</div><div class="s-sub">${msg.sub}</div>${retry?'<button class="retry" id="retryBtn">Try again</button>':''}</div>`;
+    if(retry){ const r=$("#retryBtn"); if(r) r.onclick=retry; }
+  }
+  function showEmpty(){
+    resultsWrap.innerHTML=`<div class="state"><span class="s-emoji">🔍</span><div class="s-title">No matches in range</div><div class="s-sub">Try widening the distance, switching cuisine, or setting price to Any.</div></div>`;
+  }
+
+  function render(list){
+    if(!list.length){ showEmpty(); return; }
+    const shown=list.slice(0,40);
+    let html=`<div class="results-head"><span class="title">Places near you</span><span class="count">${shown.length} shown</span></div>`;
+    shown.forEach(r=>{
+      const meta=[niceCuisine(r.tags), r.addr].filter(Boolean);
+      const gmaps=`https://www.google.com/maps/dir/?api=1&destination=${r.lat}%2C${r.lon}`;
+      html+=`<div class="card">
+        <div class="badge">${emojiFor(r.tags)}</div>
+        <div class="body">
+          <div class="r-name">${escapeHtml(r.name)}</div>
+          <div class="r-meta"><span class="r-dist">${fmtDist(r.dist)}</span><span class="dot">·</span>${escapeHtml(meta.join(" · "))}</div>
+        </div>
+        <a class="go" href="${gmaps}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          Go
+        </a>
+      </div>`;
+    });
+    resultsWrap.innerHTML=html;
+  }
+
+  function escapeHtml(s){ return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  // ---------- Filtering the cached raw results ----------
+  function applyFilters(){
+    if(!state.rawResults||!state.lastCenter) return [];
+    const center=state.lastCenter;
+    const cObj=CUISINES.find(c=>c.id===state.cuisine);
+    const distM=DISTS.find(d=>d.id===state.dist).m;
+
+    let out=state.rawResults.map(el=>{
+      const lat=el.lat||(el.center&&el.center.lat);
+      const lon=el.lon||(el.center&&el.center.lon);
+      if(lat==null||lon==null) return null;
+      const tags=el.tags||{};
+      if(!tags.name) return null;
+      const dist=haversineMeters(center,{lat,lon});
+      return { name:tags.name, tags, lat, lon, dist, addr:addressOf(tags) };
+    }).filter(Boolean);
+
+    // distance
+    out=out.filter(r=>r.dist<=distM);
+
+    // cuisine
+    if(cObj && cObj.id!=="all"){
+      out=out.filter(r=>{
+        const cu=(r.tags.cuisine||"").toLowerCase();
+        const am=r.tags.amenity||"";
+        const byAmenity = cObj.amenity && cObj.amenity.includes(am);
+        const byCuisine = cObj.match && cObj.match.some(w=>cu.includes(w));
+        return byAmenity || byCuisine;
+      });
+    }
+
+    // meal (soft): breakfast biases cafes/bakeries/breakfast; lunch/dinner bias sit-down + fast
+    if(state.meal==="break"){
+      out=out.filter(r=>{
+        const cu=(r.tags.cuisine||"").toLowerCase();
+        const am=r.tags.amenity||"";
+        return am==="cafe" || /breakfast|coffee|cafe|bakery|donut|brunch|bagel|pancake|diner/.test(cu);
+      });
+    }
+    // lunch & dinner: keep all restaurants/fast_food/cafes (no hard cut) — most places serve both
+
+    // price (soft): if a place HAS a price/price:range tag that doesn't match, drop it; otherwise keep
+    if(state.price!=="any"){
+      const want=parseInt(state.price,10);
+      out=out.filter(r=>{
+        const lvl=priceLevel(r.tags);
+        return lvl===null || lvl===want;
+      });
+    }
+
+    out.sort((a,b)=>a.dist-b.dist);
+    return out;
+  }
+
+  // best-effort price level from OSM tags -> 1/2/3, or null if unknown
+  function priceLevel(tags){
+    const raw=(tags["price:range"]||tags["price_range"]||tags["price"]||"").toLowerCase();
+    if(!raw) return null;
+    const dollars=(raw.match(/\$/g)||[]).length;
+    if(dollars>=1) return Math.min(3,dollars);
+    if(/cheap|budget|low/.test(raw)) return 1;
+    if(/moderate|mid/.test(raw)) return 2;
+    if(/expensive|high|fine/.test(raw)) return 3;
+    return null;
+  }
+
+  function reFilter(){
+    if(!state.rawResults) return; // nothing to filter yet
+    render(applyFilters());
+  }
+
+  // ---------- Data layer (OpenStreetMap) ----------
+  const geoCache={};
+
+  function fetchWithTimeout(url, ms){
+    const ctrl=new AbortController();
+    const t=setTimeout(()=>ctrl.abort(), ms);
+    return fetch(url,{signal:ctrl.signal}).finally(()=>clearTimeout(t));
+  }
+
+  // Direct request first (fast when hosted); if blocked (e.g. file://),
+  // race several public CORS relays and take whichever answers first.
+  async function resilientGet(targetUrl){
+    try{
+      const r=await fetchWithTimeout(targetUrl, 8000);
+      if(r.ok) return r;
+    }catch(e){/* fall through to relays */}
+    const relays=[
+      "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(targetUrl),
+      "https://corsproxy.io/?url="+encodeURIComponent(targetUrl),
+      "https://api.allorigins.win/raw?url="+encodeURIComponent(targetUrl)
+    ];
+    return await Promise.any(relays.map(async u=>{
+      const r=await fetchWithTimeout(u, 13000);
+      if(!r.ok) throw new Error("http "+r.status);
+      return r;
+    }));
+  }
+
+  async function geocodeZip(zip){
+    if(geoCache[zip]) return geoCache[zip];
+    const url=`https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(zip)}&countrycodes=us&format=json&limit=1`;
+    const res=await resilientGet(url);
+    const data=await res.json();
+    if(!data.length) throw new Error("nozip");
+    const out={ lat:parseFloat(data[0].lat), lon:parseFloat(data[0].lon) };
+    geoCache[zip]=out;
+    return out;
+  }
+
+  async function fetchNearby(center, radiusM){
+    const q=`[out:json][timeout:20];( nwr["amenity"~"^(restaurant|fast_food|cafe)$"](around:${radiusM},${center.lat},${center.lon}); ); out center 250;`;
+    const urls=[
+      "https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q),
+      "https://overpass.kumi.systems/api/interpreter?data="+encodeURIComponent(q)
+    ];
+    // Race both mirrors; first one to return usable data wins.
+    async function attempt(){
+      return await Promise.any(urls.map(async u=>{
+        const r=await resilientGet(u);
+        const j=await r.json();
+        if(!j || !Array.isArray(j.elements)) throw new Error("no elements");
+        return j.elements;
+      }));
+    }
+    // One automatic retry before giving up (relays can be briefly busy).
+    try{ return await attempt(); }
+    catch(e){ await new Promise(res=>setTimeout(res,900)); return await attempt(); }
+  }
+
+  // ---------- Orchestration ----------
+  async function runSearch(reuseCenter){
+    let center;
+    const distM=DISTS.find(d=>d.id===state.dist).m;
+
+    showLoading();
+    try{
+      if(reuseCenter && state.lastCenter){
+        center=state.lastCenter;
+      } else {
+        const zip=($("#zip").value||"").trim();
+        if(!/^\d{5}$/.test(zip)){
+          showError({title:"That ZIP looks off",sub:"Enter a 5-digit US ZIP code, or tap the location pin up top."});
+          return;
+        }
+        center=await geocodeZip(zip);
+        state.lastCenter=center; state.lastZip=zip;
+      }
+      // fetch the selected radius (small buffer) — smaller = faster
+      const raw=await fetchNearby(center, Math.round(distM*1.15));
+      state.rawResults=raw;
+      render(applyFilters());
+    }catch(err){
+      const kind=(err&&err.message)||"";
+      if(kind==="nozip"){
+        showError({title:"Couldn't find that ZIP",sub:"Double-check the digits and try again."}, ()=>runSearch(false));
+      } else {
+        showError({title:"Couldn't reach the map data",sub:"Opened as a file? Browsers relay the data through slow public servers that time out. Hosting it (or running a local server) fixes this for good. Otherwise, tap Try again."}, ()=>runSearch(reuseCenter));
+      }
+    }
+  }
+
+  async function useMyLocation(){
+    if(!navigator.geolocation){
+      showError({title:"Location unavailable",sub:"Your browser blocked location. Use a ZIP code instead."});
+      return;
+    }
+    showLoading();
+    navigator.geolocation.getCurrentPosition(async pos=>{
+      state.lastCenter={lat:pos.coords.latitude, lon:pos.coords.longitude};
+      state.lastZip=null;
+      $("#zip").value="";
+      try{
+        const distM=DISTS.find(d=>d.id===state.dist).m;
+        const raw=await fetchNearby(state.lastCenter, Math.round(distM*1.15));
+        state.rawResults=raw;
+        render(applyFilters());
+      }catch(e){
+        showError({title:"Map service hiccup",sub:"Try again in a moment."}, useMyLocation);
+      }
+    }, err=>{
+      showError({title:"Location blocked",sub:"Allow location access, or just type a ZIP code."});
+    }, {enableHighAccuracy:false, timeout:9000, maximumAge:60000});
+  }
+
+  // ---------- Wire up ----------
+  buildPills();
+  setGreeting();
+  $("#findBtn").onclick=()=>runSearch(false);
+  $("#locateBtn").onclick=useMyLocation;
+  $("#zip").addEventListener("keydown",e=>{ if(e.key==="Enter") runSearch(false); });
+  $("#zip").addEventListener("input",e=>{ e.target.value=e.target.value.replace(/\D/g,"").slice(0,5); });
+
+})();
+</script>
+</body>
+</html>
